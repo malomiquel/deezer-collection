@@ -2,7 +2,12 @@
 // where chrome.* doesn't exist. This bridge hands it settings and translations, and stores the status it reports.
 
 import messages from "../public/_locales/en/messages.json"
-import { listen, send, type Messages } from "./shared/protocol"
+import {
+  listen,
+  send,
+  type EncocheCommand,
+  type Messages,
+} from "./shared/protocol"
 import { withDefaults, type Settings } from "./shared/settings"
 
 /** Every message for the browser's language, with "$1", "$2"… left in place for the main script to fill. */
@@ -30,6 +35,13 @@ listen("bridge", async (message) => {
     })
   } else if (message.type === "status") {
     await chrome.storage.local.set({ status: message.status })
+  } else if (message.type === "nowPlaying") {
+    // The background worker talks to Encoche (content scripts can't reach localhost without CORS).
+    const response = (await chrome.runtime
+      .sendMessage({ type: "encoche", state: message.state })
+      .catch(() => null)) as { commands?: EncocheCommand[] } | null
+    for (const command of response?.commands ?? [])
+      send("main", { type: "command", command })
   }
 })
 

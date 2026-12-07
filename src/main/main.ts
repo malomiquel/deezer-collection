@@ -1,7 +1,12 @@
 // Runs in Deezer's page world: it needs window.dzPlayer and Deezer's session cookies. Settings and translations
 // arrive from the bridge (see bridge.ts); this script reports what it found back for the settings page.
 
-import { listen, send } from "@/shared/protocol"
+import {
+  listen,
+  send,
+  type EncocheCommand,
+  type NowPlaying,
+} from "@/shared/protocol"
 import {
   DEFAULT_SETTINGS,
   formatShortcut,
@@ -39,9 +44,26 @@ const ICONS = {
 }
 type State = keyof typeof ICONS
 
+type PlayerSong = Song & {
+  ART_NAME?: string
+  ALB_TITLE?: string
+  ALB_PICTURE?: string
+  DURATION?: string | number
+}
+
 declare global {
   interface Window {
-    dzPlayer?: { getCurrentSong?: () => Song | null }
+    dzPlayer?: {
+      getCurrentSong?: () => PlayerSong | null
+      isPlaying?: () => boolean
+      getPosition?: () => number
+      getDuration?: () => number
+      control?: Record<string, unknown> & {
+        togglePause?: () => void
+        nextSong?: () => void
+        prevSong?: () => void
+      }
+    }
   }
 }
 
@@ -404,6 +426,96 @@ window.addEventListener(
 )
 
 // ---------------------------------------------------------------------------
+// Encoche (macOS notch app): what's playing out, player commands in
+// ---------------------------------------------------------------------------
+
+const ENCOCHE_MS = 700
+let encocheSentPlayer = false
+let encocheHadState = false
+
+function coverUrl(picture: string) {
+  return `https://e-cdns-images.dzcdn.net/images/cover/${picture}/264x264-000000-80-0-0.jpg`
+}
+
+function nowPlaying(): NowPlaying | null {
+  const player = window.dzPlayer
+  const song = player?.getCurrentSong?.() ?? null
+  const session = navigator.mediaSession
+  const meta = session?.metadata
+  if (!song && !meta) return null
+  const playing = player?.isPlaying
+    ? !!player.isPlaying()
+    : session?.playbackState === "playing"
+  const state: NowPlaying = {
+    playing,
+    title: song?.SNG_TITLE ?? meta?.title ?? "",
+    artist: song?.ART_NAME ?? meta?.artist ?? "",
+    album: song?.ALB_TITLE ?? meta?.album ?? "",
+    duration: Number(player?.getDuration?.() ?? song?.DURATION ?? 0) || 0,
+    position: Number(player?.getPosition?.() ?? 0) || 0,
+    artwork: song?.ALB_PICTURE
+      ? coverUrl(song.ALB_PICTURE)
+      : (meta?.artwork?.at(-1)?.src ?? ""),
+    collection: configured ? getState() : null,
+  }
+  if (!encocheSentPlayer) {
+    encocheSentPlayer = true
+    const control = player?.control ?? {}
+    state.player = {
+      controls: Object.keys(control).filter(
+        (key) => typeof control[key] === "function"
+      ),
+      buttons: [
+        ...document.querySelectorAll<HTMLElement>("#page_player [data-testid]"),
+      ].map((el) => el.dataset.testid ?? ""),
+    }
+  }
+  return state
+}
+
+/** Clicks the first visible player button whose data-testid is in the list. */
+function clickPlayerButton(testIds: string[]) {
+  for (const id of testIds) {
+    const button = document.querySelector<HTMLElement>(
+      `#page_player [data-testid="${id}"]`
+    )
+    if (button && button.offsetParent !== null) {
+      button.click()
+      return
+    }
+  }
+}
+
+function runEncocheCommand(command: EncocheCommand) {
+  const control = window.dzPlayer?.control
+  switch (command) {
+    case "playPause":
+      if (control?.togglePause) control.togglePause()
+      else clickPlayerButton(["play_button_pause", "play_button_play"])
+      break
+    case "next":
+      if (control?.nextSong) control.nextSong()
+      else clickPlayerButton(["next_track_button"])
+      break
+    case "previous":
+      if (control?.prevSong) control.prevSong()
+      else clickPlayerButton(["previous_track_button"])
+      break
+    case "addToCollection":
+      if (configured) onActivate()
+      break
+  }
+}
+
+setInterval(() => {
+  const state = nowPlaying()
+  // Once nothing plays, tell Encoche once, then stay quiet.
+  if (!state && !encocheHadState) return
+  encocheHadState = !!state
+  send("bridge", { type: "nowPlaying", state })
+}, ENCOCHE_MS)
+
+// ---------------------------------------------------------------------------
 // Wiring
 // ---------------------------------------------------------------------------
 
@@ -435,6 +547,8 @@ listen("main", (message) => {
     render()
   } else if (message.type === "refresh") {
     refreshIndex().catch(() => {})
+  } else if (message.type === "command") {
+    runEncocheCommand(message.command)
   }
 })
 

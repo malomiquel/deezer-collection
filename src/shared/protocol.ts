@@ -8,12 +8,34 @@ const TAG = "deezer-collection"
 /** Messages already resolved for the browser's language; "$1", "$2"… mark substitutions. */
 export type Messages = Record<string, string>
 
+/** Commands from Encoche, the macOS notch app (see background.ts). */
+export type EncocheCommand = "playPause" | "next" | "previous" | "addToCollection"
+
+/** What's playing, as sent to Encoche. Times in seconds. */
+export type NowPlaying = {
+  playing: boolean
+  title: string
+  artist: string
+  album: string
+  duration: number
+  position: number
+  artwork: string
+  /** The collection button's state and label, null until settings have loaded. */
+  collection: { state: string; label: string } | null
+  /** Player hooks found on the page, sent once per page load to check Deezer hasn't changed them. */
+  player?: { controls: string[]; buttons: string[] }
+}
+
 export type ToMain =
   | { type: "config"; settings: Settings; messages: Messages }
   | { type: "settings"; settings: Settings }
   | { type: "refresh" }
+  | { type: "command"; command: EncocheCommand }
 
-export type ToBridge = { type: "hello" } | { type: "status"; status: Status }
+export type ToBridge =
+  | { type: "hello" }
+  | { type: "status"; status: Status }
+  | { type: "nowPlaying"; state: NowPlaying | null }
 
 type Envelope<T> = { tag: typeof TAG; to: "main" | "bridge"; message: T }
 

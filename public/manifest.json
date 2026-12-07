@@ -27,8 +27,12 @@
     "storage"
   ],
   "host_permissions": [
-    "https://www.deezer.com/*"
+    "https://www.deezer.com/*",
+    "http://127.0.0.1:48421/*"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [
