@@ -493,12 +493,46 @@ function clickPlayerButton(testIds: string[]) {
   }
 }
 
+/**
+ * Play, even on a page just loaded where the player has nothing queued yet (togglePause then does nothing):
+ * the player bar's own button loads and starts the last queue.
+ */
+function startPlayback() {
+  const control = window.dzPlayer?.control
+  const play = control?.play
+  if (typeof play === "function") play.call(control)
+  else if (control?.togglePause) control.togglePause()
+  setTimeout(() => {
+    if (!window.dzPlayer?.isPlaying?.()) clickPlayerButton(["play_button_play"])
+  }, 600)
+}
+
+/** After a command, Encoche hears the new state at once instead of at the next (throttled) report. */
+function reportSoon() {
+  for (const delay of [400, 1200])
+    setTimeout(() => {
+      const state = nowPlaying()
+      encocheHadState = !!state
+      send("bridge", { type: "nowPlaying", state })
+    }, delay)
+}
+
 function runEncocheCommand(command: EncocheCommand) {
+  reportSoon()
   const control = window.dzPlayer?.control
   switch (command) {
     case "playPause":
+      if (!window.dzPlayer?.isPlaying?.()) {
+        startPlayback()
+        break
+      }
       if (control?.togglePause) control.togglePause()
-      else clickPlayerButton(["play_button_pause", "play_button_play"])
+      else clickPlayerButton(["play_button_pause"])
+      break
+    case "pause":
+      if (!window.dzPlayer?.isPlaying?.()) break
+      if (control?.togglePause) control.togglePause()
+      else clickPlayerButton(["play_button_pause"])
       break
     case "next":
       if (control?.nextSong) control.nextSong()

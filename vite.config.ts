@@ -7,6 +7,7 @@ import { defineConfig, type UserConfig } from "vite"
 // - main.js: content script in Deezer's page world (IIFE: content scripts can't be ES modules)
 // - bridge.js: content script in the isolated world, relays chrome.* to main.js
 // - background.js: service worker, talks to Encoche (the macOS notch app) on localhost
+// - media.js: content script on every other site, reports its audio/video to Encoche
 // - popup.html + options.html: the settings pages
 // TARGET selects bridge or pages; the default is main.
 const target = process.env.TARGET ?? "main"
@@ -48,6 +49,8 @@ export default defineConfig(({ mode }) => ({
         ? contentScript("bridge.ts", "DeezerCollectionBridge")
         : target === "background"
           ? contentScript("background.ts", "DeezerCollectionBackground")
-          : contentScript("main/main.ts", "DeezerCollection")),
+          : target === "media"
+            ? contentScript("media.ts", "DeezerCollectionMedia")
+            : contentScript("main/main.ts", "DeezerCollection")),
   },
 }))

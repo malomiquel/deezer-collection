@@ -5,6 +5,7 @@ import messages from "../public/_locales/en/messages.json"
 import {
   listen,
   send,
+  extensionAlive,
   type EncocheCommand,
   type Messages,
 } from "./shared/protocol"
@@ -27,6 +28,7 @@ async function loadSettings() {
 }
 
 listen("bridge", async (message) => {
+  if (!extensionAlive()) return
   if (message.type === "hello") {
     send("main", {
       type: "config",

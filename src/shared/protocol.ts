@@ -9,9 +9,30 @@ const TAG = "deezer-collection"
 export type Messages = Record<string, string>
 
 /** Commands from Encoche, the macOS notch app (see background.ts). */
-export type EncocheCommand = "playPause" | "next" | "previous" | "addToCollection"
+/** "pause" only pauses (never resumes): Encoche sends it to keep a single media playing. */
+export type EncocheCommand =
+  | "playPause"
+  | "pause"
+  | "next"
+  | "previous"
+  | "addToCollection"
 
 /** What's playing, as sent to Encoche. Times in seconds. */
+/** The main audio or video of a non-Deezer tab, sent to Encoche by the media content script. */
+export type TabMedia = {
+  title: string
+  artist: string
+  album: string
+  artwork: string
+  playing: boolean
+  position: number
+  duration: number
+  /** Host name without "www.", e.g. "youtube.com". */
+  site: string
+  /** The page has next/previous (YouTube's player). */
+  canSkip: boolean
+}
+
 export type NowPlaying = {
   playing: boolean
   title: string
@@ -64,4 +85,16 @@ export function listen(
     if (data?.tag !== TAG || data.to !== to || !data.message) return
     handler(data.message)
   })
+}
+
+/**
+ * False once the extension was reloaded or updated: the content scripts of open tabs keep running but every
+ * chrome.* call throws "Extension context invalidated" until the tab is reloaded.
+ */
+export function extensionAlive(): boolean {
+  try {
+    return !!chrome.runtime?.id
+  } catch {
+    return false
+  }
 }
