@@ -33,6 +33,8 @@ export type TabMedia = {
   duration: number
   /** Host name without "www.", e.g. "youtube.com". */
   site: string
+  /** The page's address: Encoche downloads the video from it. */
+  url: string
   /** The page has next/previous (YouTube's player). */
   canSkip: boolean
 }

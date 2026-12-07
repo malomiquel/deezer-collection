@@ -47,6 +47,7 @@ function snapshot(): TabMedia | null {
     position: media.currentTime || 0,
     duration: Number.isFinite(media.duration) ? media.duration : 0,
     site: location.hostname.replace(/^www\./, ""),
+    url: location.href,
     canSkip: isYouTube && !!document.querySelector(".ytp-next-button"),
   }
 }
