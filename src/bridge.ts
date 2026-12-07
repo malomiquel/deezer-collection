@@ -51,6 +51,11 @@ chrome.storage.onChanged.addListener(async (_changes, area) => {
 })
 
 // "Sync now" in the settings page.
-chrome.runtime.onMessage.addListener((message: { type?: string }) => {
-  if (message?.type === "refresh") send("main", { type: "refresh" })
-})
+// Commands pushed by Encoche through the background worker.
+chrome.runtime.onMessage.addListener(
+  (message: { type?: string; command?: EncocheCommand }) => {
+    if (message?.type === "refresh") send("main", { type: "refresh" })
+    else if (message?.type === "encocheCommand" && message.command)
+      send("main", { type: "command", command: message.command })
+  }
+)
