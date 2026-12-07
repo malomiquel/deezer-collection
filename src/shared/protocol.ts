@@ -20,8 +20,11 @@ export type NowPlaying = {
   duration: number
   position: number
   artwork: string
-  /** The collection button's state and label, null until settings have loaded. */
-  collection: { state: string; label: string } | null
+  /**
+   * The collection button's state and label, null until settings have loaded. `name` is the playlist
+   * concerned (where the song already is, or where it would go) so Encoche can word it in its own language.
+   */
+  collection: { state: string; label: string; name: string } | null
   /** Player hooks found on the page, sent once per page load to check Deezer hasn't changed them. */
   player?: { controls: string[]; buttons: string[] }
 }

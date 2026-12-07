@@ -192,6 +192,13 @@ function getState(): { state: State; label: string } {
   }
 }
 
+/** The playlist the button refers to: the one holding the current song, else the target. */
+function collectionName(): string {
+  const song = getCurrentSong()
+  if (!index) return ""
+  return (song && findCollection(index, song)) || index.target.title
+}
+
 function getFavoriteButton() {
   return document.querySelector<HTMLElement>(
     '#page_player [data-testid^="add_to_favorite_button"]'
@@ -456,7 +463,7 @@ function nowPlaying(): NowPlaying | null {
     artwork: song?.ALB_PICTURE
       ? coverUrl(song.ALB_PICTURE)
       : (meta?.artwork?.at(-1)?.src ?? ""),
-    collection: configured ? getState() : null,
+    collection: configured ? { ...getState(), name: collectionName() } : null,
   }
   if (!encocheSentPlayer) {
     encocheSentPlayer = true
