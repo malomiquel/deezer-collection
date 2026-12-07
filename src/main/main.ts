@@ -3,6 +3,7 @@
 
 import {
   listen,
+  seekPosition,
   send,
   type EncocheCommand,
   type NowPlaying,
@@ -517,8 +518,23 @@ function reportSoon() {
     }, delay)
 }
 
+/** Deezer's control.seek takes a fraction of the track; checked, then retried in seconds if it didn't move. */
+function seekTo(seconds: number) {
+  const player = window.dzPlayer
+  const seek = player?.control?.seek
+  const duration = Number(player?.getDuration?.() ?? 0)
+  if (!player || typeof seek !== "function" || !(duration > 0)) return
+  seek.call(player.control, Math.min(seconds / duration, 1))
+  setTimeout(() => {
+    const position = Number(player.getPosition?.() ?? seconds)
+    if (Math.abs(position - seconds) > 3) seek.call(player.control, seconds)
+  }, 800)
+}
+
 function runEncocheCommand(command: EncocheCommand) {
   reportSoon()
+  const seek = seekPosition(command)
+  if (seek !== null) return seekTo(seek)
   const control = window.dzPlayer?.control
   switch (command) {
     case "playPause":

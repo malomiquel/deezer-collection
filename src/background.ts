@@ -40,7 +40,7 @@ function postTabs() {
 
 /** "tab:<id>:<command>" goes to that tab's media script; anything else to the Deezer tab. */
 async function deliver(command: string) {
-  const match = /^tab:(\d+):(\w+)$/.exec(command)
+  const match = /^tab:(\d+):(.+)$/.exec(command)
   if (match) {
     const tab = Number(match[1])
     await chrome.tabs

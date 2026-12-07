@@ -9,13 +9,17 @@ const TAG = "deezer-collection"
 export type Messages = Record<string, string>
 
 /** Commands from Encoche, the macOS notch app (see background.ts). */
-/** "pause" only pauses (never resumes): Encoche sends it to keep a single media playing. */
+/**
+ * "pause" only pauses (never resumes): Encoche sends it to keep a single media playing.
+ * "seek:<seconds>" moves playback, from a click on the notch's progress bar.
+ */
 export type EncocheCommand =
   | "playPause"
   | "pause"
   | "next"
   | "previous"
   | "addToCollection"
+  | `seek:${number}`
 
 /** What's playing, as sent to Encoche. Times in seconds. */
 /** The main audio or video of a non-Deezer tab, sent to Encoche by the media content script. */
@@ -97,4 +101,10 @@ export function extensionAlive(): boolean {
   } catch {
     return false
   }
+}
+
+/** The position in a "seek:<seconds>" command, else null. */
+export function seekPosition(command: string): number | null {
+  const match = /^seek:(\d+(?:\.\d+)?)$/.exec(command)
+  return match ? Number(match[1]) : null
 }

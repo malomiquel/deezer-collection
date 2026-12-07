@@ -4,6 +4,7 @@
 
 import {
   extensionAlive,
+  seekPosition,
   type EncocheCommand,
   type TabMedia,
 } from "./shared/protocol"
@@ -73,6 +74,12 @@ addEventListener("pagehide", () => post(null))
 
 function run(command: EncocheCommand) {
   const media = mainMedia()
+  const seek = seekPosition(command)
+  if (seek !== null) {
+    if (media) media.currentTime = seek
+    setTimeout(() => report(true), 300)
+    return
+  }
   switch (command) {
     case "playPause":
       if (media) void (media.paused ? media.play() : media.pause())
