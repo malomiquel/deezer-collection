@@ -104,6 +104,7 @@ chrome.runtime.onMessage.addListener(
   (message: { type?: string; command?: EncocheCommand }) => {
     if (message?.type === "encocheMediaCommand" && message.command)
       run(message.command)
+    else if (message?.type === "encocheMediaReport") report(true)
   }
 )
 

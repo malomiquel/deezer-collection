@@ -75,6 +75,14 @@ async function pollCommands() {
   if (polling) return
   polling = true
   try {
+    // (Re)connected: Encoche may have just started, or this worker just woke up with an empty list. Send
+    // what we know, then have every tab report again, so a paused video shows (and downloads) without a replay.
+    await fetch(`${ENCOCHE_URL}/tabs`, {
+      method: "POST",
+      headers: HEADERS,
+      body: JSON.stringify({ tabs: [...mediaTabs].map(([id, media]) => ({ id, ...(media as object) })) }),
+    })
+    void askTabsToReport()
     // Always listening while Encoche runs: a paused Deezer tab in the background may stay silent for a
     // minute, and a click in the notch must still reach it at once. The pending request keeps the worker alive.
     for (;;) {
@@ -91,6 +99,14 @@ async function pollCommands() {
   }
   // Encoche closed or restarting: try again a little later.
   setTimeout(() => void pollCommands(), RETRY_MS)
+}
+
+/** Every tab's media script sends its state again (tabs without one simply don't answer). */
+async function askTabsToReport() {
+  const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })
+  for (const tab of tabs)
+    if (tab.id !== undefined)
+      chrome.tabs.sendMessage(tab.id, { type: "encocheMediaReport" }).catch(() => {})
 }
 
 void pollCommands()
